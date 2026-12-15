@@ -114,6 +114,9 @@ h4:first-child{margin-top:0;border:0;padding:0}
 .it.open .vrow,.vrow.show{display:flex}
 .vrow input{flex:1;min-width:120px;margin:0}
 .vname{font-size:12px;color:#ffd980;width:100%;word-break:break-all}
+.slot{display:flex;align-items:center;gap:6px;border:1px solid #2c3350;border-radius:8px;padding:8px 10px;margin-bottom:7px;background:#1a2033}
+.slot div{flex:1;min-width:0}.slot b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slot small{color:#8b93ad}
+#tabs button{white-space:nowrap}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:50px;transform:translateX(-50%);background:#222a40;border:1px solid #e2b857;padding:9px 18px;border-radius:8px;font-size:13px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
@@ -152,7 +155,7 @@ h4:first-child{margin-top:0;border:0;padding:0}
   <header><b>졸업식 오프닝 설정</b><button id="bClose">닫기 ✕</button></header>
   <div id="tabs">
     <button data-t="info" class="on">기본 정보</button><button data-t="order">식순</button>
-    <button data-t="media">영상·음악</button><button data-t="screen">화면</button><button data-t="extra">추가 기능</button>
+    <button data-t="media">영상·음악</button><button data-t="screen">화면</button><button data-t="extra">추가 기능</button><button data-t="store">저장소</button>
   </div>
 
   <div class="pane on" id="p-info">
@@ -225,9 +228,17 @@ h4:first-child{margin-top:0;border:0;padding:0}
     <label class="c"><input type="checkbox" data-k="x.names">졸업생 명단 화면 (마지막 화면 앞에서 위로 흐름)</label>
     <label class="f">명단 제목<input data-k="x.namesTitle"></label>
     <label class="f">졸업생 명단 (줄바꿈이나 쉼표로 구분)<textarea data-k="x.nameList" rows="6" placeholder="김하늘, 이서준, 박지우 …"></textarea></label>
-    <h4>설정 파일</h4>
-    <p class="help">설정을 파일로 저장해 두었다가 다른 컴퓨터에서 불러올 수 있습니다. (영상·음악 파일은 포함되지 않습니다.)</p>
-    <div class="acts"><button id="bExport">설정 내보내기</button><button id="bImport">설정 불러오기</button><button id="bReset" class="dan">전체 초기화</button></div>
+  </div>
+  <div class="pane" id="p-store">
+    <h4>저장소 (이 컴퓨터에 이름을 붙여 보관)</h4>
+    <p class="help">지금 화면의 설정(학교 정보·식순·화면 배치·추가 기능)을 이름을 붙여 저장해 두고, 언제든 다시 불러옵니다. 예: “졸업식 본행사”, “리허설용”, “입학식”.</p>
+    <div class="row2" style="grid-template-columns:1fr auto"><label class="f" style="margin:0"><input id="slotName" placeholder="저장할 이름 (예: 2027 졸업식)"></label><button id="bSlotSave" class="pri">지금 설정 저장</button></div>
+    <div id="slots" style="margin-top:12px"></div>
+    <h4>파일로 저장·불러오기 (다른 컴퓨터로 옮길 때)</h4>
+    <p class="help">설정을 파일로 내려받아 두었다가 다른 컴퓨터에서 불러옵니다. 영상·음악 파일은 포함되지 않으므로 옮긴 컴퓨터에서 다시 골라 주세요.</p>
+    <div class="acts"><button id="bExport">파일로 저장</button><button id="bImport">파일에서 불러오기</button><button id="bExportAll">저장소 전체를 파일로</button></div>
+    <h4>초기화</h4>
+    <div class="acts"><button id="bReset" class="dan">지금 설정을 처음 상태로</button></div>
   </div>
 </aside>
 <input type="file" id="filePick" hidden>
@@ -240,7 +251,7 @@ h4:first-child{margin-top:0;border:0;padding:0}
 <script>
 'use strict';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const KEY='grad-opening-v1';
+const KEY='grad-opening-v1',SKEY='grad-opening-slots';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const DEF_ITEMS=[['개식사',''],['국민의례',''],['학사 보고','교무부장'],['졸업장 수여','학교장'],['상장 및 장학금 수여',''],['학교장 회고사','학교장'],['축사','학교운영위원장'],['재학생 송사','재학생 대표'],['졸업생 답사','졸업생 대표'],['졸업식 노래','다 같이'],['교가 제창','다 같이'],['폐식사','']];
 const defaults=()=>({school:'○○고등학교',nth:'',cname:'졸업식',date:'',time:'10:00',venue:'본교 강당',eng:'GRADUATION CEREMONY',tagline:'새로운 시작을 응원합니다',
@@ -277,7 +288,7 @@ async function mediaUrl(ref){if(!ref)return null;if(ref.url)return ref.url;if(ur
 async function attach(file){const key='m_'+uid();urlCache[key]=URL.createObjectURL(file);
   try{await idbOp('readwrite',s=>s.put(file,key))}catch(e){toast('파일이 커서 저장하지 못했습니다. 새로 고침하면 다시 골라야 합니다.')}
   return{key,name:file.name}}
-function detach(ref){if(ref&&ref.key){idbOp('readwrite',s=>s.delete(ref.key)).catch(()=>{});delete urlCache[ref.key]}}
+function detach(ref){if(ref&&ref.key&&!(localStorage.getItem(SKEY)||'').includes('"'+ref.key+'"')){idbOp('readwrite',s=>s.delete(ref.key)).catch(()=>{});delete urlCache[ref.key]}}
 function pickFile(accept){return new Promise(res=>{const f=$('#filePick');f.value='';f.accept=accept;f.onchange=()=>res(f.files[0]||null);f.click()})}
 
 /* ---------- 화면 크기 ---------- */
@@ -401,7 +412,7 @@ document.addEventListener('input',e=>{const el=e.target,k=el.dataset&&el.dataset
   setK(k,el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value);
   if(k==='nth'||k==='cname')S.titleCustom='';if(k==='date'||k==='time'||k==='venue')S.metaCustom='';changed()});
 $('#tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;$$('#tabs button').forEach(b=>b.classList.toggle('on',b===e.target));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t))};
-function setDrawer(on){drawer=on;document.body.classList.toggle('drawer',on);if(on){syncForm();renderItems();renderMedia()}layout();render(false)}
+function setDrawer(on){drawer=on;document.body.classList.toggle('drawer',on);if(on){syncForm();renderItems();renderMedia();renderSlots()}layout();render(false)}
 $('#bSet').onclick=()=>setDrawer(true);$('#bClose').onclick=()=>setDrawer(false);
 
 function mediaCtl(ref,ph){return `<button data-act="vfile">📁 파일 고르기</button><input data-f="vurl" placeholder="${ph}" value="${esc(ref&&ref.url||'')}">${ref?'<button data-act="vdel" class="dan">빼기</button>':''}${ref&&ref.name?`<div class="vname">✔ ${esc(ref.name)}</div>`:''}`}
@@ -434,9 +445,26 @@ function bindMedia(box,key,accept){box.addEventListener('click',async e=>{const 
     changed();renderMedia()});
   box.addEventListener('input',e=>{if(e.target.dataset.f!=='vurl')return;const u=e.target.value.trim();if(S[key]&&S[key].key)detach(S[key]);S[key]=u?{url:u,name:''}:null;changed()})}
 bindMedia($('#mBg'),'bgVideo','video/*');bindMedia($('#mMusic'),'music','audio/*');
-$('#bExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='졸업식-오프닝-설정.json';a.click()};
-$('#bImport').onclick=async()=>{const f=await pickFile('.json,application/json');if(!f)return;try{const o=JSON.parse(await f.text());if(typeof o!=='object'||!Array.isArray(o.items))throw 0;
-  localStorage.setItem(KEY,JSON.stringify(o));S=load();changed();syncForm();renderItems();renderMedia();toast('설정을 불러왔습니다.')}catch(e){toast('설정 파일이 아닙니다.')}};
+$('#bExport').onclick=()=>download(S,'졸업식-오프닝-설정.json');
+function adopt(o){localStorage.setItem(KEY,JSON.stringify(o));S=load();cur=0;bgKey=muKey='';changed();syncForm();renderItems();renderMedia()}
+const slots=()=>{try{const a=JSON.parse(localStorage.getItem(SKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+function putSlots(a){try{localStorage.setItem(SKEY,JSON.stringify(a));return true}catch(e){toast('저장 공간이 부족합니다.');return false}}
+const when=t=>{const d=new Date(t);return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+function renderSlots(){const a=slots();$('#slots').innerHTML=a.length?a.map(x=>`<div class="slot" data-id="${esc(x.id)}"><div><b>${esc(x.name)}</b><small>${when(x.at)} · 식순 ${x.data.items.length}개</small></div>
+  <button data-s="load" class="pri">불러오기</button><button data-s="over" title="지금 설정으로 덮어쓰기">덮어쓰기</button><button data-s="del" class="dan">삭제</button></div>`).join(''):'<p class="help">아직 저장한 것이 없습니다.</p>'}
+$('#bSlotSave').onclick=()=>{const name=$('#slotName').value.trim()||`${S.school} ${titleText()}`,a=slots(),data=JSON.parse(JSON.stringify(S)),o=a.find(x=>x.name===name);
+  if(o){if(!confirm(`'${name}' 이름으로 이미 저장한 것이 있습니다. 덮어쓸까요?`))return;o.data=data;o.at=Date.now()}else a.unshift({id:uid(),name,at:Date.now(),data});
+  if(putSlots(a)){$('#slotName').value='';renderSlots();toast(`'${name}' 저장했습니다.`)}};
+$('#slots').onclick=e=>{const row=e.target.closest('.slot'),act=e.target.dataset.s;if(!row||!act)return;const a=slots(),i=a.findIndex(x=>x.id===row.dataset.id);if(i<0)return;const x=a[i];
+  if(act==='load'){if(!confirm(`'${x.name}'을(를) 불러올까요? 지금 화면의 설정은 저장하지 않았다면 사라집니다.`))return;adopt(x.data);toast(`'${x.name}' 불러왔습니다.`)}
+  else if(act==='over'){if(!confirm(`'${x.name}'을(를) 지금 설정으로 덮어쓸까요?`))return;x.data=JSON.parse(JSON.stringify(S));x.at=Date.now();putSlots(a);renderSlots();toast('덮어썼습니다.')}
+  else if(act==='del'){if(!confirm(`'${x.name}'을(를) 저장소에서 지울까요?`))return;a.splice(i,1);putSlots(a);renderSlots()}};
+function download(obj,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.download=name;a.click()}
+$('#bExportAll').onclick=()=>{const a=slots();if(!a.length)return toast('저장소가 비어 있습니다.');download({gradOpeningSlots:a},'졸업식-오프닝-저장소.json')};
+$('#bImport').onclick=async()=>{const f=await pickFile('.json,application/json');if(!f)return;try{const o=JSON.parse(await f.text());
+  if(o&&Array.isArray(o.gradOpeningSlots)){const a=slots(),inc=o.gradOpeningSlots.filter(x=>x&&x.name&&x.data&&Array.isArray(x.data.items));if(!inc.length)throw 0;
+    inc.forEach(x=>{const k=a.findIndex(y=>y.name===x.name);x.id=uid();if(k>=0)a[k]=x;else a.push(x)});putSlots(a);renderSlots();return toast(`저장소에 ${inc.length}개를 넣었습니다. 목록에서 불러오기를 눌러 주세요.`)}
+  if(typeof o!=='object'||!Array.isArray(o.items))throw 0;adopt(o);toast('설정을 불러왔습니다.')}catch(e){toast('설정 파일이 아닙니다.')}};
 $('#bReset').onclick=()=>{if(!confirm('모든 설정을 처음 상태로 되돌릴까요?'))return;S=defaults();cur=0;changed();syncForm();renderItems();renderMedia()};
 $('#bLayoutReset').onclick=()=>{if(!confirm('끌어서 옮기거나 크기를 바꾼 것을 모두 되돌릴까요?'))return;S.layout={};changed()};
 
