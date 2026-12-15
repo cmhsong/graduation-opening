@@ -78,7 +78,10 @@ body.editing #scene [contenteditable=true]{cursor:text;user-select:text;outline:
 body.editing #ebar{display:flex}
 #ebar span{opacity:.8;margin-right:6px}
 /* 조작 UI */
-#gear,#hint{position:fixed;z-index:20;transition:opacity .4s}
+#gear,#hint,#mbar{position:fixed;z-index:20;transition:opacity .4s}
+#mbar{display:none;bottom:46px;left:calc((100vw - var(--dw))/2);transform:translateX(-50%);gap:8px;align-items:center;background:rgba(12,15,26,.88);border:1px solid rgba(226,184,87,.55);border-radius:99px;padding:7px 16px;font-size:13px;white-space:nowrap;color:#ffd980}
+#mbar.has{display:flex}#mbar button{border-radius:99px;padding:7px 16px;font-size:14px}#mTime2{font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
+body.idle #mbar,body.editing #mbar{opacity:0;pointer-events:none}
 #gear{top:14px;right:calc(var(--dw) + 14px);display:flex;gap:6px}
 #hint{bottom:10px;left:calc((100vw - var(--dw))/2);transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.6);padding:6px 14px;border-radius:99px;white-space:nowrap;color:#ccc}
 body.idle #gear,body.idle #hint{opacity:0;pointer-events:none}
@@ -145,6 +148,8 @@ h4:first-child{margin-top:0;border:0;padding:0}
 </div>
 <div id="hint">클릭·→ 다음 · 우클릭·← 이전 · E 설정 · W 화면 편집 · F 전체 화면 · O 식순 · C 꽃가루 · M 음악 · S 음악 정지</div>
 
+<div id="mbar"><span>♪ 음악</span><button id="bMusic2" class="pri">▶ 재생</button><button id="bStop2">⏹ 정지</button><span id="mTime2">0:00</span></div>
+
 <div id="ebar">
   <span id="einfo">화면 편집 · 끌기: 이동 / 두 번 누르기: 글자 수정</span>
   <button data-e="minus">글자 −</button><button data-e="plus">글자 +</button>
@@ -196,6 +201,7 @@ h4:first-child{margin-top:0;border:0;padding:0}
     <h4>배경 음악 (M 키로 재생·정지)</h4>
     <label class="f">유튜브에서 가져오기 — 유튜브 영상 주소를 붙여 넣으세요<input data-k="musicYt" placeholder="https://www.youtube.com/watch?v=…"></label>
     <div id="ytBox" style="display:none;margin-bottom:6px"><div id="ytp"></div></div>
+    <p class="help">음악을 넣으면 화면 아래 가운데에 <b>재생·정지 단추</b>가 생깁니다. 전체 화면에서도 마우스를 움직이면 나타나고, 가만히 두면 사라집니다.</p>
     <p class="help" id="ytMsg">유튜브 음악은 인터넷이 연결되어 있어야 하고, 웹 주소(github.io)로 열었을 때만 재생됩니다. 유튜브 주소를 넣으면 아래 음악 파일보다 먼저 쓰입니다. 인터넷이 불안한 곳이라면 음악 파일을 권장합니다.</p>
     <div class="acts" style="margin:0 0 12px;align-items:center"><button id="bMusic" class="pri">▶ 재생 (M)</button><button id="bStop">⏹ 정지 (S)</button><span id="mTime" style="font-variant-numeric:tabular-nums;color:#ffd980;margin-left:4px">0:00</span></div>
     <label class="c"><input type="checkbox" data-k="musicLoop">반복 재생 (구간을 정하면 그 구간만 반복)</label>
@@ -558,10 +564,11 @@ function toggleMusic(){if(!musicReady())return;if(mus.playing())return mus.pause
 function stopMusic(){if(!mus.on())return;mus.pause();mus.seek(secA());setTimeout(musicUi,300)}
 function musicEnded(){if(S.musicLoop){mus.seek(secA());mus.play()}else stopMusic()}
 function musicUi(){const on=mus.on(),pl=on&&mus.playing();$('#bMusic').textContent=pl?'⏸ 일시정지 (M)':'▶ 재생 (M)';
+  $('#mbar').classList.toggle('has',!!ytCur||on);$('#bMusic2').textContent=pl?'⏸ 일시정지':'▶ 재생';$('#mTime2').textContent=on?fmtT(mus.cur())+' / '+fmtT(mus.dur()):'준비 중…';
   if(drawer)$('#mTime').textContent=on?fmtT(mus.cur())+' / '+fmtT(mus.dur()):'0:00'}
-setInterval(()=>{if(!mus.on())return;const B=secB();if(B&&mus.playing()&&mus.cur()>=B)musicEnded();musicUi()},200);
+setInterval(()=>{if(!mus.on())return musicUi();const B=secB();if(B&&mus.playing()&&mus.cur()>=B)musicEnded();musicUi()},200);
 $('#music').addEventListener('ended',musicEnded);
-$('#bMusic').onclick=toggleMusic;$('#bStop').onclick=stopMusic;
+$('#bMusic').onclick=$('#bMusic2').onclick=toggleMusic;$('#bStop').onclick=$('#bStop2').onclick=stopMusic;
 function setAB(k){if(!musicReady())return;S[k]=fmtT(mus.cur());if(k==='musicA'&&secB()===0&&S.musicB)S.musicB='';save();syncForm()}
 $('#bSetA').onclick=()=>setAB('musicA');$('#bSetB').onclick=()=>{if(musicReady()&&mus.cur()<=secA())return toast('끝 위치는 시작 위치보다 뒤여야 합니다.');setAB('musicB')};
 $('#bClearAB').onclick=()=>{S.musicA=S.musicB='';save();syncForm()};
@@ -578,7 +585,7 @@ addEventListener('keydown',e=>{const t=e.target;if(t.isContentEditable||/^(INPUT
 /* 화면 어디를 눌러도(검은 여백 포함) 다음, 오른쪽 버튼은 이전. 영상 화면도 클릭하면 다음으로 넘어간다(재생·일시정지는 Space) */
 $('#wrap').addEventListener('click',e=>{if(editing||e.target.closest('[contenteditable=true]'))return;go(cur+1)});
 $('#wrap').addEventListener('contextmenu',e=>{if(editing)return;e.preventDefault();go(cur-1)});
-let idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),3500)}
+let idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if($('#mbar:hover,#gear:hover'))return wake();document.body.classList.add('idle')},3500)}
 addEventListener('mousemove',wake);addEventListener('resize',()=>{layout();render(false)});document.addEventListener('fullscreenchange',layout);
 document.fonts&&document.fonts.addEventListener('loadingdone',()=>{if(!editing||!scene.querySelector('[contenteditable=true]'))fitAll()});
 
