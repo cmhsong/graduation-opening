@@ -142,11 +142,12 @@ h4:first-child{margin-top:0;border:0;padding:0}
 </div>
 
 <div id="gear">
+  <button id="bHome" title="H 또는 Home">🏠 처음 화면</button>
   <button id="bEdit" title="W">✏️ 화면 편집</button>
   <button id="bFull" title="F">⛶ 전체 화면</button>
   <button id="bSet" class="pri" title="E">⚙ 설정</button>
 </div>
-<div id="hint">클릭·→ 다음 · 우클릭·← 이전 · E 설정 · W 화면 편집 · F 전체 화면 · O 식순 · C 꽃가루 · M 음악 · S 음악 정지</div>
+<div id="hint">클릭·→ 다음 · 우클릭·← 이전 · H 처음 화면 · E 설정 · W 화면 편집 · F 전체 화면 · O 식순 · C 꽃가루 · M 음악 · S 음악 정지</div>
 
 <div id="mbar"><span>♪ 음악</span><button id="bMusic2" class="pri">▶ 재생</button><button id="bStop2">⏹ 정지</button><span id="mTime2">0:00</span></div>
 
@@ -158,7 +159,7 @@ h4:first-child{margin-top:0;border:0;padding:0}
 </div>
 
 <aside id="drawer">
-  <header><b>졸업식 오프닝 설정</b><button id="bClose">닫기 ✕</button></header>
+  <header><b>졸업식 오프닝 설정</b><span style="display:flex;gap:6px"><button id="bHome2">🏠 처음 화면</button><button id="bClose">닫기 ✕</button></span></header>
   <div id="tabs">
     <button data-t="info" class="on">기본 정보</button><button data-t="order">식순</button>
     <button data-t="media">영상·음악</button><button data-t="screen">화면</button><button data-t="extra">추가 기능</button><button data-t="store">저장소</button>
@@ -514,6 +515,8 @@ $('#ebar').onclick=e=>{const a=e.target.dataset.e;if(!a)return;if(a==='done')ret
 /* ---------- 조작 ---------- */
 function fullscreen(){if(document.fullscreenElement)return document.exitFullscreen();if(editing)setEditing(false);if(drawer)setDrawer(false);document.documentElement.requestFullscreen().catch(()=>{})}
 $('#bFull').onclick=fullscreen;
+function goHome(){if(editing)setEditing(false);if(cur===0)return render(true);go(0)}
+$('#bHome').onclick=$('#bHome2').onclick=goHome;
 /* 유튜브 배경 음악: 공식 IFrame Player API로 재생 (내려받지 않음) */
 let ytPlayer=null,ytReady=false,ytCur='',ytApi=null;
 const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})/)||String(u||'').trim().match(/^([\w-]{11})$/);return m?m[1]:''};
@@ -578,10 +581,10 @@ addEventListener('keydown',e=>{const t=e.target;if(t.isContentEditable||/^(INPUT
   if(k===' '){e.preventDefault();return isV?toggleVideo():go(cur+1)}
   if(k==='ArrowRight'||k==='PageDown'||k==='Enter'||k==='ArrowDown'){e.preventDefault();go(cur+1)}
   else if(k==='ArrowLeft'||k==='PageUp'||k==='ArrowUp'||k==='Backspace'){e.preventDefault();go(cur-1)}
-  else if(k==='Home')go(0);else if(k==='End')go(steps.length-1);
+  else if(k==='Home')goHome();else if(k==='End')go(steps.length-1);
   else if(k==='Escape'){if(editing)setEditing(false);else if(drawer)setDrawer(false)}
   else{const c=k.toLowerCase();if(c==='e'||c==='ㄷ')setDrawer(!drawer);else if(c==='f'||c==='ㄹ')fullscreen();else if(c==='c'||c==='ㅊ')burst();
-    else if(c==='m'||c==='ㅡ')toggleMusic();else if(c==='s'||c==='ㄴ')stopMusic();else if(c==='o'||c==='ㅐ')go(1);else if(c==='w'||c==='ㅈ')setEditing(!editing)}});
+    else if(c==='m'||c==='ㅡ')toggleMusic();else if(c==='s'||c==='ㄴ')stopMusic();else if(c==='o'||c==='ㅐ')go(1);else if(c==='w'||c==='ㅈ')setEditing(!editing);else if(c==='h'||c==='ㅗ')goHome()}});
 /* 화면 어디를 눌러도(검은 여백 포함) 다음, 오른쪽 버튼은 이전. 영상 화면도 클릭하면 다음으로 넘어간다(재생·일시정지는 Space) */
 $('#wrap').addEventListener('click',e=>{if(editing||e.target.closest('[contenteditable=true]'))return;go(cur+1)});
 $('#wrap').addEventListener('contextmenu',e=>{if(editing)return;e.preventDefault();go(cur-1)});
