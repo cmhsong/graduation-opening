@@ -27,12 +27,12 @@ body.idle:not(.drawer):not(.editing){cursor:none}
 #fx{width:100%;height:100%}
 #glow{background:radial-gradient(ellipse 60% 45% at 50% 45%,rgba(var(--acc),.13),transparent 70%);pointer-events:none}
 #haze{opacity:var(--hz);pointer-events:none;overflow:hidden}
-#haze i{position:absolute;width:calc(var(--u)*120);height:calc(var(--u)*120);border-radius:50%;background:radial-gradient(circle,var(--c) 0,transparent 66%);will-change:transform;animation:drift 19s ease-in-out infinite alternate}
+#haze i{position:absolute;width:calc(var(--u)*120);height:calc(var(--u)*120);border-radius:50%;background:radial-gradient(circle,var(--c) 0,transparent 66%);will-change:transform;scale:var(--hzs,1);animation:drift 19s ease-in-out infinite alternate}
 #haze i:nth-child(1){--c:var(--h1);left:-18%;top:-30%}
 #haze i:nth-child(2){--c:var(--h2);right:-20%;top:-20%;animation-duration:23s;animation-delay:-7s}
 #haze i:nth-child(3){--c:var(--h3);left:8%;bottom:-48%;animation-duration:27s;animation-delay:-12s}
 #haze i:nth-child(4){--c:var(--h4);right:-6%;bottom:-42%;animation-duration:21s;animation-delay:-4s}
-#haze b{position:absolute;left:-15%;right:-15%;top:-60%;height:220%;will-change:transform;opacity:var(--hso);background:var(--himg) center/100% 100% no-repeat;animation:rise 16s linear infinite,sway 6.5s ease-in-out infinite alternate}
+#haze b{position:absolute;left:-15%;right:-15%;top:-60%;height:220%;will-change:transform;scale:max(1,var(--hzs,1));opacity:var(--hso);background:var(--himg) center/100% 100% no-repeat;animation:rise 16s linear infinite,sway 6.5s ease-in-out infinite alternate}
 #haze b+b{animation-duration:24s,9s;animation-delay:-9s,-3s;opacity:calc(var(--hso)*.7);background-size:137% 100%}
 @keyframes drift{from{transform:translate(-6%,4%) scale(.92)}to{transform:translate(9%,-7%) scale(1.14)}}
 @keyframes rise{from{translate:0 22%}to{translate:0 -22%}}
@@ -279,6 +279,7 @@ h4:first-child{margin-top:0;border:0;padding:0}
     <label class="f">색 테마
       <select data-k="theme"><option value="navy">네이비 &amp; 골드</option><option value="black">블랙 &amp; 골드</option><option value="burgundy">버건디 &amp; 골드</option><option value="forest">딥그린 &amp; 골드</option><option value="plum">퍼플 &amp; 로즈골드</option><option value="haze">🌸 봄 아지랑이 (화사한 밝은 배경)</option><option value="sky">🌤 맑은 하늘 아지랑이 (화사한 밝은 배경)</option></select></label>
     <label class="f">아지랑이 세기 <b id="hzV"></b><input data-k="haze" type="range" min="0" max="1.5" step="0.05"></label>
+    <label class="f">아지랑이 크기 <b id="hzS"></b> (빛 번짐 하나하나의 크기 — 세기가 0보다 클 때 보입니다)<input data-k="hazeSize" type="range" min="0.4" max="2.5" step="0.05"></label>
     <p class="help">배경에서 빛이 아른아른 피어오르는 효과입니다. 0이면 끄고, 어두운 테마에도 쓸 수 있습니다. 화사한 밝은 배경은 위 색 테마에서 ‘봄 아지랑이’나 ‘맑은 하늘 아지랑이’를 고르세요.</p>
     <h4>화면 편집</h4>
     <p class="help">화면 위의 글자를 직접 끌어서 옮기고, 두 번 눌러 글자를 고치고, 크기를 따로 조절할 수 있습니다.</p>
@@ -329,7 +330,7 @@ const defSongs=title=>title==='국민의례'?['salute-pledge','anthem-verse1','s
 const defaults=()=>({school:'○○고등학교',nth:'',cname:'졸업식',date:'',time:'10:00',venue:'본교 강당',eng:'GRADUATION CEREMONY',tagline:'새로운 시작을 응원합니다',
   finale:'졸업을 축하합니다',finaleSub:'여러분의 앞날에 빛나는 내일이 함께하기를',titleCustom:'',metaCustom:'',
   items:DEF_ITEMS.map(([title,note])=>({id:uid(),title,note,video:null,songs:defSongs(title)})),
-  bgVideo:null,bgDim:.55,camId:'',music:null,tracks:[],trackId:'',musicYt:'',musicVol:.6,musicLoop:true,musicA:'',musicB:'',ratio:'16:9',rw:16,rh:9,fontScale:1,theme:'navy',haze:0,layout:{},
+  bgVideo:null,bgDim:.55,camId:'',music:null,tracks:[],trackId:'',musicYt:'',musicVol:.6,musicLoop:true,musicA:'',musicB:'',ratio:'16:9',rw:16,rh:9,fontScale:1,theme:'navy',haze:0,hazeSize:1,layout:{},
   x:{particles:true,frame:true,confetti:true,countdown:false,clock:false,progress:true,next:true,names:false,namesTitle:'졸업생',nameList:''}});
 const THEMES={navy:['#14204f','#03050f','#fff3c4','#e2b857','#a8791f','#f3ead6'],black:['#232323','#000','#fff3c4','#e2b857','#a8791f','#f1ece0'],
   burgundy:['#4a1020','#0d0306','#fff0c9','#e6bd62','#a8791f','#f6e9dc'],forest:['#0f3a2e','#020a08','#fff3c4','#e2b857','#a8791f','#eef3e4'],
@@ -513,7 +514,7 @@ async function apply(){
   ['--bg1','--bg2','--g1','--g2','--g3','--ink'].forEach((k,i)=>st.setProperty(k,T[i]));st.setProperty('--fs',S.fontScale);
   const X=txOf(S.theme);st.setProperty('--acc',X.acc);X.hz.forEach((c,i)=>st.setProperty('--h'+(i+1),c));st.setProperty('--hso',X.hso);
   st.setProperty('--hz',Math.min(1,+S.haze||0));$('#haze').style.display=+S.haze>0?'':'none';$('#haze').style.filter=+S.haze>1?`saturate(${1+(S.haze-1)*1.2}) brightness(${1+(S.haze-1)*.12})`:'';
-  $('#hzV').textContent=Math.round((+S.haze||0)*100)+'%';if(ptKey!==S.theme&&pc){ptKey=S.theme;try{pc.destroy()}catch(e){}pc=null;initParticles()}
+  $('#hzV').textContent=Math.round((+S.haze||0)*100)+'%';st.setProperty('--hzs',+S.hazeSize||1);$('#hzS').textContent=Math.round((+S.hazeSize||1)*100)+'%';if(ptKey!==S.theme&&pc){ptKey=S.theme;try{pc.destroy()}catch(e){}pc=null;initParticles()}
   $('#fsV').textContent=Math.round(S.fontScale*100)+'%';$('#customR').style.display=S.ratio==='custom'?'':'none';
   layout();$('#particles').style.display=S.x.particles?'':'none';$('#frame').style.display=S.x.frame?'':'none';
   $('#dim').style.opacity=S.bgVideo?S.bgDim:0;$('#music').volume=+S.musicVol;syncYt();
