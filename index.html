@@ -251,7 +251,7 @@ h4:first-child{margin-top:0;border:0;padding:0}
     </div>
     <div class="acts" style="margin:-4px 0 12px"><button id="bSetA">지금 위치를 시작으로</button><button id="bSetB">지금 위치를 끝으로</button><button id="bClearAB">구간 지우기</button></div>
     <h4>행사장 음악 재생 목록</h4>
-    <p class="help">‘내 음악 파일 추가’로 음악 파일을 여러 곡 넣어 재생 목록을 만듭니다. 체크한 곡을 위에서부터 차례로 재생하고, ‘반복 재생’이 켜져 있으면 끝난 뒤 처음부터 다시 이어집니다. ▶을 누르면 그 곡부터 재생합니다. (위에 유튜브 주소를 넣으면 유튜브가 먼저 쓰이므로, 이 목록을 쓰려면 유튜브 주소를 비워 두세요.)</p>
+    <p class="help">‘내 음악 파일 추가’로 음악 파일을 여러 곡 넣어 재생 목록을 만듭니다. 이 폴더의 <b>music/bgm-50min.mp3</b> 파일이 있으면 ‘졸업식 배경음악 (50분)’이 자동으로 목록에 나타납니다(인터넷 없이 폴더째 복사해 쓸 때). 체크한 곡을 위에서부터 차례로 재생하고, ‘반복 재생’이 켜져 있으면 끝난 뒤 처음부터 다시 이어집니다. ▶을 누르면 그 곡부터 재생합니다. (위에 유튜브 주소를 넣으면 유튜브가 먼저 쓰이므로, 이 목록을 쓰려면 유튜브 주소를 비워 두세요.)</p>
     <div id="tracks"></div>
     <div class="acts" style="margin:8px 0 4px"><button id="bTrackAdd">📁 내 음악 파일 추가</button><button id="bTrackAll">모두 선택</button><button id="bTrackNone">모두 해제</button></div>
     <p class="help" id="trackSum"></p>
@@ -342,15 +342,18 @@ const TX={haze:{acc:'222,84,116',hz:['#ffc2d4','#fff0a0','#b8f0de','#cfe0ff'],hs
 const txOf=t=>TX[t]||{acc:t==='plum'?'232,173,152':'226,184,87',hz:['rgba(var(--acc),.26)','rgba(255,255,255,.09)','rgba(var(--acc),.2)','rgba(255,255,255,.07)'],hso:.17,pt:['#fff3c4','#e2b857','#ffffff']};
 const RATIOS={'16:9':16/9,'4:3':4/3,'16:10':1.6,'21:9':21/9};
 
-/* 기본 수록곡: 지금은 없음. 넣으려면 ['파일이름.mp3','제목','연주',길이(초)] 를 적고 파일을 music/ 폴더에 둔다 */
+/* 기본 수록곡: 폴더에 파일이 실제로 있을 때만 재생 목록에 나타난다(avail). music/bgm-50min.mp3 는 저장소에 올리지 않고 내 PC 폴더에만 두는 파일 */
+const avail=new Set();
 const BUILTIN=[
+  ['bgm-50min.mp3','졸업식 배경음악 (50분 이어 듣기)','이 폴더의 music/bgm-50min.mp3',2962]
 ].map(([f,title,by,sec])=>({id:'b:'+f,title,by,sec,src:{url:'music/'+f}}));
 function mergeTracks(d){if(!Array.isArray(d.tracks))d.tracks=[];const known=new Set(BUILTIN.map(b=>b.id));
   d.tracks=d.tracks.filter(t=>t&&t.id&&(!t.id.startsWith('b:')||known.has(t.id)));const have=new Set(d.tracks.map(t=>t.id));
   BUILTIN.forEach(b=>have.has(b.id)||d.tracks.push({id:b.id,on:true}));
   if(d.music){d.tracks.unshift({id:'u:'+uid(),on:true,title:d.music.name||d.music.url||'내 음악',src:d.music});d.music=null}}
 const tkInfo=t=>t.id.startsWith('b:')?Object.assign({},BUILTIN.find(b=>b.id===t.id),{on:t.on}):t;
-const playList=()=>S.tracks.filter(t=>t.on).map(tkInfo);
+const hasTk=t=>!t.id.startsWith('b:')||avail.has(t.id);
+const playList=()=>S.tracks.filter(t=>t.on&&hasTk(t)).map(tkInfo);
 const curTrack=()=>{const l=playList();return l.find(t=>t.id===S.trackId)||l[0]||null};
 let S=load(), steps=[], cur=0, drawer=false, editing=false, sel=null;
 function load(){const d=defaults();try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){Object.assign(d,o);d.x=Object.assign(defaults().x,o.x||{});d.layout=o.layout||{};if(!Array.isArray(d.items))d.items=defaults().items}}catch(e){}d.items.forEach(it=>{if(!Array.isArray(it.songs))it.songs=defSongs(it.title)});
@@ -559,7 +562,7 @@ function renderItems(){setTimeout(mvUi);$('#items').innerHTML=S.items.map((it,i)
   <div class="sgs"><div style="color:#8b93ad;font-size:12px;margin-bottom:5px">이 순서에서 재생할 곡·영상 — 순서 화면에 단추가 생깁니다 (누르거나 숫자 키로 재생, 영상은 전체 화면으로 재생한 뒤 돌아옴)</div>${it.songs.map((g,j)=>`<div class="sr"><b>${j+1}</b><span>${g.video?'🎬':'♪'} ${esc(g.title)}</span><button data-act="sup" data-s="${j}" title="위로">▲</button><button data-act="sdel" data-s="${j}" class="dan" title="빼기">✕</button></div>`).join('')}
   <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-act="sfile">🎵 곡·영상 파일 추가</button><select data-f="sadd" style="flex:1;min-width:150px;font:inherit;color:#fff;background:#0d111c;border:1px solid #333b58;border-radius:6px;padding:5px 8px"><option value="">국민의례 곡·영상 넣기…</option>${CEREMONY.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select></div></div></div></div>`).join('')}
 function renderMedia(){$('#mBg').innerHTML=mediaCtl(S.bgVideo,'또는 영상 파일 주소');renderTracks()}
-function renderTracks(){const c=curTrack();$('#tracks').innerHTML=S.tracks.map((t,i)=>{const x=tkInfo(t);return `<div class="tk${c&&c.id===t.id?' cur':''}" data-i="${i}">
+function renderTracks(){const c=curTrack();$('#tracks').innerHTML=S.tracks.map((t,i)=>{if(!hasTk(t))return'';const x=tkInfo(t);return `<div class="tk${c&&c.id===t.id?' cur':''}" data-i="${i}">
   <input type="checkbox" data-tk="on"${t.on?' checked':''} title="재생 목록에 넣기"><button data-tk="play" title="이 곡부터 재생">▶</button>
   <div style="min-width:0"><b>${esc(x.title||'음악')}</b><small>${x.by?esc(x.by)+' · ':''}${x.sec?fmtT(x.sec):'내 파일'}</small></div>
   <span class="ops"><button data-tk="up" title="위로">▲</button><button data-tk="down" title="아래로">▼</button>${t.id.startsWith('b:')?'':'<button data-tk="del" class="dan" title="목록에서 빼기">✕</button>'}</span></div>`}).join('');
@@ -775,6 +778,7 @@ addEventListener('mousemove',wake);addEventListener('resize',()=>{layout();rende
 document.fonts&&document.fonts.addEventListener('loadingdone',()=>{if(!editing||!scene.querySelector('[contenteditable=true]'))fitAll()});
 
 (async function start(){wake();initParticles();buildSteps();await apply();
+  BUILTIN.forEach(b=>{const a=new Audio();a.preload='metadata';a.onloadedmetadata=()=>{avail.add(b.id);apply().then(()=>{musicUi();if(drawer)renderTracks()})};a.src=b.src.url});
   try{await Promise.race([document.fonts.load('900 40px "Noto Serif KR"',titleText()+S.school),new Promise(r=>setTimeout(r,1500))])}catch(e){}
   render(true)})();
 </script>
