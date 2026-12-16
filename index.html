@@ -236,7 +236,7 @@ h4:first-child{margin-top:0;border:0;padding:0}
     <h4>배경 음악 (M 키로 재생·정지)</h4>
     <label class="f">유튜브에서 가져오기 — 유튜브 영상 주소를 붙여 넣으세요<input data-k="musicYt" placeholder="https://www.youtube.com/watch?v=…"></label>
     <div id="ytBox" style="display:none;margin-bottom:6px"><div id="ytp"></div></div>
-    <p class="help">음악이 준비되면 화면 아래 가운데에 <b>재생 · 일시멈춤 · 멈춤 단추</b>가 생깁니다. 일시멈춤은 그 자리에서 멈췄다가 이어서 재생하고, 멈춤은 처음(구간 시작)으로 되돌립니다. 키보드는 M(재생/일시멈춤), P(일시멈춤), S(멈춤), N(다음 곡), B(이전 곡)입니다. 전체 화면에서도 마우스를 움직이면 나타나고, 가만히 두면 사라집니다.</p>
+    <p class="help">음악이 준비되면 화면 아래 가운데에 <b>재생 · 일시멈춤 · 멈춤 단추</b>가 생깁니다. 일시멈춤은 그 자리에서 멈췄다가 이어서 재생하고, 멈춤은 처음(구간 시작)으로 되돌립니다. 키보드는 M(재생/일시멈춤), P(일시멈춤), S(멈춤), N(다음 곡), B(이전 곡)입니다. 전체 화면에서도 마우스를 움직이면 나타나고, 가만히 두면 사라집니다. 식순에 넣은 영상·곡이 소리와 함께 재생되기 시작하면 배경 음악은 서서히 작아지며 일시멈춤되고, 끝난 뒤 M(재생)을 누르면 멈춘 자리에서 이어집니다.</p>
     <p class="help" id="ytMsg">유튜브 음악은 인터넷이 연결되어 있어야 하고, 웹 주소(github.io)로 열었을 때만 재생됩니다. 유튜브 주소를 넣으면 아래 재생 목록보다 먼저 쓰입니다. 인터넷이 불안한 곳이라면 아래 재생 목록을 권장합니다.</p>
     <div class="acts" style="margin:0 0 12px;align-items:center"><button data-mu="play">▶ 재생</button><button data-mu="pause">⏸ 일시멈춤</button><button data-mu="stop">⏹ 멈춤</button><span id="mTime" style="font-variant-numeric:tabular-nums;color:#ffd980;margin-left:4px">0:00</span></div>
     <label class="c"><input type="checkbox" data-k="musicLoop">반복 재생 (구간을 정하면 그 구간만 반복)</label>
@@ -383,7 +383,7 @@ const U=()=>stage.clientHeight/100;
 /* 순서별 영상 방식: next=다음 화면에서 전체 재생, bg=이 순서가 진행되는 동안 화면에 계속 송출, cam=카메라 실시간 화면 */
 function itemMode(it){if(it.vmode==='cam')return'cam';if(!it.video)return'';return it.vmode==='bg'?'bg':'next'}
 const ytBgOf=st=>{if(st.t!=='item')return'';const it=S.items[st.i];return itemMode(it)==='bg'&&ytSource(it.video.url)?it.id+'|'+it.video.url+'|'+(it.vsound?1:0):''};
-let ytBgCur='',yvLoop=false;
+let ytBgCur='',yvLoop=false,fadeT=null;
 let ibgTok=0,cam=null;
 function camStop(){if(cam){cam.stream.getTracks().forEach(t=>t.stop());cam=null}}
 async function camStream(){const id=S.camId||'';if(cam&&cam.id===id&&cam.stream.active)return cam.stream;camStop();
@@ -400,7 +400,7 @@ async function showItemBg(st){const box=$('#ibg'),v=$('#ibgv'),msg=$('#ibgMsg'),
   if(yb){box.style.display='none';v.pause();if(yb===ytBgCur)return;ytBgCur=yb;$('#vlayer').style.display='block';$('#vmsg').textContent='';return playYt(ytSource(it.video.url),{mute:!it.vsound,loop:true})}
   const url=await mediaUrl(it.video);if(tok!==ibgTok)return;
   if(!url){msg.textContent='영상 파일을 찾을 수 없습니다. 설정(E) → 식순에서 다시 골라 주세요.';return}
-  if(v.dataset.src!==url){v.src=url;v.dataset.src=url}v.loop=true;v.muted=!it.vsound;v.onerror=()=>msg.textContent='이 영상은 재생할 수 없습니다. (mp4 권장)';
+  if(it.vsound&&(v.dataset.src!==url||v.paused))fadeOutMusic();if(v.dataset.src!==url){v.src=url;v.dataset.src=url}v.loop=true;v.muted=!it.vsound;v.onerror=()=>msg.textContent='이 영상은 재생할 수 없습니다. (mp4 권장)';
   if(v.paused)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
 function buildSteps(){const s=[{t:'opening'},{t:'overview'}];S.items.forEach((it,i)=>{s.push({t:'item',i});if(itemMode(it)==='next')s.push({t:'video',i})});
   if(S.x.names&&names().length)s.push({t:'names'});s.push({t:'finale'});steps=s;cur=Math.max(0,Math.min(cur,s.length-1))}
@@ -463,7 +463,7 @@ function animateScene(){const u=U(),E='easeOutExpo';
 async function playVideo(ref){const v=$('#vid'),m=$('#vmsg');m.textContent='';
   const ys=ytSource(ref&&ref.url);if(ys)return playYt(ys);yvMode=false;if(yvReady)yv.pauseVideo();v.style.display='';$('#ytvBox').style.display='none';const url=await mediaUrl(ref);
   if(!url){m.textContent='영상 파일을 찾을 수 없습니다. 설정(E) → 식순에서 다시 골라 주세요.';v.removeAttribute('src');return}
-  if(v.dataset.src!==url){v.src=url;v.dataset.src=url}v.currentTime=0;$('#music').pause();if(ytReady)ytPlayer.pauseVideo();
+  if(v.dataset.src!==url){v.src=url;v.dataset.src=url}v.currentTime=0;fadeOutMusic();
   v.onplaying=()=>m.textContent='';v.onerror=()=>m.textContent='이 영상은 재생할 수 없습니다. 파일 주소나 형식을 확인해 주세요. (mp4 권장)';
   v.play().catch(e=>{if(e&&e.name==='NotAllowedError')m.textContent='Space 키를 누르면 재생됩니다.'})}
 function go(n,animate=true){const c=Math.max(0,Math.min(n,steps.length-1));if(c===cur&&animate)return;cur=c;render(animate)}
@@ -663,7 +663,7 @@ async function syncYt(){const id=ytId(S.musicYt);if(ytReady)ytPlayer.setVolume(S
 let yv=null,yvReady=false,yvMode=false,yvPending=null;
 function ytSource(u){u=String(u||'');if(!/youtu\.?be/i.test(u))return null;const c=u.match(/\/channel\/UC([\w-]{22})/),id=ytId(u),l=u.match(/[?&]list=([\w-]+)/);
   if(c)return{list:'UU'+c[1]};if(id)return{id};if(l)return{list:l[1]};return{bad:/\/(@|c\/|user\/)/.test(u)?'handle':'url'}}
-async function playYt(src,opt={}){const m=$('#vmsg'),v=$('#vid'),box=$('#ytvBox');v.pause();v.style.display='none';yvMode=true;if(!opt.mute){$('#music').pause();if(ytReady)ytPlayer.pauseVideo()}
+async function playYt(src,opt={}){const m=$('#vmsg'),v=$('#vid'),box=$('#ytvBox');v.pause();v.style.display='none';yvMode=true;if(!opt.mute)fadeOutMusic();
   const fail=t=>{box.style.display='none';m.textContent=t};
   if(src.bad==='handle')return fail('채널 주소가 ‘@이름’ 형태라 채널 영상을 찾을 수 없습니다. 채널의 재생목록 주소나 영상 주소, 또는 youtube.com/channel/UC… 형태의 채널 주소를 넣어 주세요.');
   if(src.bad)return fail('유튜브 주소를 알아볼 수 없습니다. 영상·재생목록·채널 주소를 확인해 주세요.');
@@ -689,10 +689,15 @@ const secA=()=>parseT(S.musicA),secB=()=>{const b=parseT(S.musicB);return b>secA
 function musicReady(){if(ytCur&&!ytReady){toast('유튜브 음악을 준비하는 중입니다. 잠시 뒤 다시 눌러 주세요.');return false}
   if(!mus.on()){toast('설정 → 영상·음악에서 배경 음악을 먼저 넣어 주세요.');return false}return true}
 let muState='stop';
-function playMusic(){if(!musicReady())return;const t=mus.cur(),A=secA(),B=secB();if(t<A-.3||(B&&t>=B-.3))mus.seek(A);mus.play();muState='play';setTimeout(musicUi,400)}
-function pauseMusic(){if(!mus.on())return;mus.pause();muState='pause';setTimeout(musicUi,300)}
+/* 식순에 넣은 영상·곡이 소리와 함께 재생되기 시작하면 배경 음악을 서서히 줄인 뒤 일시멈춤한다 (M·재생 단추로 그 자리에서 이어 재생) */
+const setVol=v=>{$('#music').volume=v;if(ytReady)ytPlayer.setVolume(v*100)};
+function fadeEnd(){if(!fadeT)return;clearInterval(fadeT);fadeT=null;setVol(+S.musicVol)}
+function fadeOutMusic(ms=2000){if(fadeT||!mus.on()||!mus.playing())return;const v0=+S.musicVol,t0=performance.now();
+  const id=fadeT=setInterval(()=>{const k=(performance.now()-t0)/ms;if(k<1)return setVol(v0*(1-k));clearInterval(id);setVol(0);mus.pause();muState='pause';setTimeout(()=>{if(fadeT===id)fadeEnd();musicUi()},400)},50)}
+function playMusic(){if(!musicReady())return;const t=mus.cur(),A=secA(),B=secB();if(t<A-.3||(B&&t>=B-.3))mus.seek(A);fadeEnd();mus.play();muState='play';setTimeout(musicUi,400)}
+function pauseMusic(){if(!mus.on())return;mus.pause();fadeEnd();muState='pause';setTimeout(musicUi,300)}
 function toggleMusic(){if(!musicReady())return;mus.playing()?pauseMusic():playMusic()}
-function stopMusic(){if(!mus.on())return;mus.pause();mus.seek(secA());muState='stop';setTimeout(musicUi,300)}
+function stopMusic(){if(!mus.on())return;mus.pause();fadeEnd();mus.seek(secA());muState='stop';setTimeout(musicUi,300)}
 function musicEnded(){if(!ytCur&&!secA()&&!secB())return nextTrack(1,true);if(S.musicLoop){mus.seek(secA());mus.play()}else stopMusic()}
 /* 재생 목록: 곡 바꾸기, 다음·이전 곡. 마지막 곡이 끝나면 반복이 켜져 있을 때 처음 곡으로 돌아간다 */
 let trackErr=0;
