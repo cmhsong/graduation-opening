@@ -324,9 +324,9 @@ const KEY='grad-opening-v1',SKEY='grad-opening-slots';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const DEF_ITEMS=[['개식사',''],['국민의례',''],['학사 보고','교무부장'],['졸업장 수여','학교장'],['상장 및 장학금 수여',''],['학교장 회고사','학교장'],['축사','학교운영위원장'],['재학생 송사','재학생 대표'],['졸업생 답사','졸업생 대표'],['졸업식 노래','다 같이'],['교가 제창','다 같이'],['폐식사','']];
 /* 국민의례 곡: 행정안전부 누리집에서 제공하는 음원(KBS교향악단 연주, 저작권 한국방송공사). 국민의례 등 비영리 공익 목적으로만 쓴다 */
-const CEREMONY=[['salute-pledge','국기에 대한 경례 (맹세문 낭송)'],['salute-plain','국기에 대한 경례 (맹세문 없음)'],['anthem-verse1','애국가 제창 (1절)'],['anthem-verse1-4','애국가 제창 (1~4절)'],['silent-tribute','순국선열 및 호국영령에 대한 묵념']];
-const cerSong=k=>{const c=CEREMONY.find(x=>x[0]===k);return{id:uid(),title:c[1],src:{url:'music/'+k+'.mp3'}}};
-const defSongs=title=>title==='국민의례'?['salute-pledge','anthem-verse1','silent-tribute'].map(cerSong):[];
+const CEREMONY=[['salute-pledge','국기에 대한 경례 (맹세문 낭송)'],['salute-plain','국기에 대한 경례 (맹세문 없음)'],['anthem-verse1','애국가 제창 (1절)'],['anthem-verse1-4','애국가 제창 (1~4절)'],['silent-tribute','순국선열 및 호국영령에 대한 묵념'],['anthem-video1','애국가 제창 (1절, 영상)','video/anthem-verse1.mp4'],['anthem-video4','애국가 제창 (1~4절, 영상)','video/anthem-verse1-4.mp4']];
+const cerSong=k=>{const c=CEREMONY.find(x=>x[0]===k);const url=c[2]||'music/'+k+'.mp3';return{id:uid(),title:c[1],video:/\.mp4$/.test(url),src:{url}}};
+const defSongs=title=>title==='국민의례'?['salute-pledge','anthem-video1','silent-tribute'].map(cerSong):[];
 const defaults=()=>({school:'○○고등학교',nth:'',cname:'졸업식',date:'',time:'10:00',venue:'본교 강당',eng:'GRADUATION CEREMONY',tagline:'새로운 시작을 응원합니다',
   finale:'졸업을 축하합니다',finaleSub:'여러분의 앞날에 빛나는 내일이 함께하기를',titleCustom:'',metaCustom:'',
   items:DEF_ITEMS.map(([title,note])=>({id:uid(),title,note,video:null,songs:defSongs(title)})),
@@ -353,7 +353,9 @@ const tkInfo=t=>t.id.startsWith('b:')?Object.assign({},BUILTIN.find(b=>b.id===t.
 const playList=()=>S.tracks.filter(t=>t.on).map(tkInfo);
 const curTrack=()=>{const l=playList();return l.find(t=>t.id===S.trackId)||l[0]||null};
 let S=load(), steps=[], cur=0, drawer=false, editing=false, sel=null;
-function load(){const d=defaults();try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){Object.assign(d,o);d.x=Object.assign(defaults().x,o.x||{});d.layout=o.layout||{};if(!Array.isArray(d.items))d.items=defaults().items}}catch(e){}d.items.forEach(it=>{if(!Array.isArray(it.songs))it.songs=defSongs(it.title)});mergeTracks(d);return d}
+function load(){const d=defaults();try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){Object.assign(d,o);d.x=Object.assign(defaults().x,o.x||{});d.layout=o.layout||{};if(!Array.isArray(d.items))d.items=defaults().items}}catch(e){}d.items.forEach(it=>{if(!Array.isArray(it.songs))it.songs=defSongs(it.title)});
+  /* 한 번만: 국민의례의 기본 애국가(소리만)를 애국가 영상으로 바꾼다 */
+  if(!d.cerV){d.cerV=1;d.items.forEach(it=>{if(it.title==='국민의례'&&!it.songs.some(g=>g.video))it.songs=it.songs.map(g=>g.src&&g.src.url==='music/anthem-verse1.mp3'?cerSong('anthem-video1'):g)})}mergeTracks(d);return d}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -555,7 +557,7 @@ function renderItems(){setTimeout(mvUi);$('#items').innerHTML=S.items.map((it,i)
   ${it.vmode==='bg'||it.vmode==='cam'?`<label class="c" style="margin:0;width:100%"><input type="checkbox" data-f="vhide"${it.vhide?' checked':''}>순서 이름 자막 숨기기 (영상만 보이게)</label>`:''}
   ${it.vmode==='bg'?`<label class="c" style="margin:0;width:100%"><input type="checkbox" data-f="vsound"${it.vsound?' checked':''}>영상 소리 켜기</label>`:''}
   <div class="sgs"><div style="color:#8b93ad;font-size:12px;margin-bottom:5px">이 순서에서 재생할 곡·영상 — 순서 화면에 단추가 생깁니다 (누르거나 숫자 키로 재생, 영상은 전체 화면으로 재생한 뒤 돌아옴)</div>${it.songs.map((g,j)=>`<div class="sr"><b>${j+1}</b><span>${g.video?'🎬':'♪'} ${esc(g.title)}</span><button data-act="sup" data-s="${j}" title="위로">▲</button><button data-act="sdel" data-s="${j}" class="dan" title="빼기">✕</button></div>`).join('')}
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-act="sfile">🎵 곡·영상 파일 추가</button><select data-f="sadd" style="flex:1;min-width:150px;font:inherit;color:#fff;background:#0d111c;border:1px solid #333b58;border-radius:6px;padding:5px 8px"><option value="">국민의례 곡 넣기…</option>${CEREMONY.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select></div></div></div></div>`).join('')}
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button data-act="sfile">🎵 곡·영상 파일 추가</button><select data-f="sadd" style="flex:1;min-width:150px;font:inherit;color:#fff;background:#0d111c;border:1px solid #333b58;border-radius:6px;padding:5px 8px"><option value="">국민의례 곡·영상 넣기…</option>${CEREMONY.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select></div></div></div></div>`).join('')}
 function renderMedia(){$('#mBg').innerHTML=mediaCtl(S.bgVideo,'또는 영상 파일 주소');renderTracks()}
 function renderTracks(){const c=curTrack();$('#tracks').innerHTML=S.tracks.map((t,i)=>{const x=tkInfo(t);return `<div class="tk${c&&c.id===t.id?' cur':''}" data-i="${i}">
   <input type="checkbox" data-tk="on"${t.on?' checked':''} title="재생 목록에 넣기"><button data-tk="play" title="이 곡부터 재생">▶</button>
