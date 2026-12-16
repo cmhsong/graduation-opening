@@ -110,7 +110,9 @@ body.editing #ebar{display:flex}
 .tk{display:grid;grid-template-columns:18px 30px 1fr auto;gap:7px;align-items:center;border:1px solid #2c3350;border-radius:8px;padding:6px 8px;margin-bottom:5px;background:#1a2033}
 .tk.cur{border-color:#e2b857;background:#2a2a22}.tk input{width:17px;height:17px;margin:0;accent-color:#e2b857;cursor:pointer}.tk button{padding:4px 7px}
 .tk b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk small{display:block;color:#8b93ad;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tk .ops{display:flex;gap:3px}#mbar button{border-radius:99px;padding:7px 16px;font-size:14px}#mVol{width:92px;margin:0;padding:0;accent-color:#e2b857;cursor:pointer}#mTime2{font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
-body.idle #mbar,body.editing #mbar{opacity:0;pointer-events:none}
+/* 음악 단추 줄: 평소에는 숨기고, 화면 아래 가운데 단추 자리에 마우스를 올렸을 때만 보인다 */
+#mbar{opacity:0}#mbar::before{content:"";position:absolute;inset:-28px -48px -40px}#mbar>*{position:relative}#mbar:hover,#mbar:focus-within:hover{opacity:1}
+body.editing #mbar{opacity:0;pointer-events:none}
 #gear{top:10px;right:calc(var(--dw) + 10px);display:flex;gap:4px;opacity:.82}
 #gear button{font-size:11px;padding:3px 8px;border-radius:6px}
 #hint{bottom:10px;left:calc((100vw - var(--dw))/2);transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.6);padding:6px 14px;border-radius:99px;white-space:nowrap;color:#ccc}
@@ -241,7 +243,7 @@ h4:first-child{margin-top:0;border:0;padding:0}
     <h4>배경 음악 (M 키로 재생·정지)</h4>
     <label class="f">유튜브에서 가져오기 — 유튜브 영상 주소를 붙여 넣으세요<input data-k="musicYt" placeholder="https://www.youtube.com/watch?v=…"></label>
     <div id="ytBox" style="display:none;margin-bottom:6px"><div id="ytp"></div></div>
-    <p class="help">음악이 준비되면 화면 아래 가운데에 <b>재생 · 일시멈춤 · 멈춤 단추</b>가 생깁니다. 일시멈춤은 그 자리에서 멈췄다가 이어서 재생하고, 멈춤은 처음(구간 시작)으로 되돌립니다. 키보드는 M(재생/일시멈춤), P(일시멈춤), S(멈춤), N(다음 곡), B(이전 곡)입니다. 전체 화면에서도 마우스를 움직이면 나타나고, 가만히 두면 사라집니다. 식순에 넣은 영상·곡이 소리와 함께 재생되기 시작하면 배경 음악은 서서히 작아지며 일시멈춤되고, 끝난 뒤 M(재생)을 누르면 멈춘 자리에서 이어집니다.</p>
+    <p class="help">음악이 준비되면 화면 아래 가운데에 <b>재생 · 일시멈춤 · 멈춤 단추</b>가 생깁니다. 평소에는 숨어 있다가 <b>화면 아래 가운데(단추 자리)에 마우스를 올리면</b> 나타납니다. 일시멈춤은 그 자리에서 멈췄다가 이어서 재생하고, 멈춤은 처음(구간 시작)으로 되돌립니다. 키보드는 M(재생/일시멈춤), P(일시멈춤), S(멈춤), N(다음 곡), B(이전 곡)입니다. 식순에 넣은 영상·곡이 소리와 함께 재생되기 시작하면 배경 음악은 서서히 작아지며 일시멈춤되고, 끝난 뒤 M(재생)을 누르면 멈춘 자리에서 이어집니다.</p>
     <p class="help" id="ytMsg">유튜브 음악은 인터넷이 연결되어 있어야 하고, 웹 주소(github.io)로 열었을 때만 재생됩니다. 유튜브 주소를 넣으면 아래 재생 목록보다 먼저 쓰입니다. 인터넷이 불안한 곳이라면 아래 재생 목록을 권장합니다.</p>
     <div class="acts" style="margin:0 0 12px;align-items:center"><button data-mu="play">▶ 재생</button><button data-mu="pause">⏸ 일시멈춤</button><button data-mu="stop">⏹ 멈춤</button><span id="mTime" style="font-variant-numeric:tabular-nums;color:#ffd980;margin-left:4px">0:00</span></div>
     <label class="c"><input type="checkbox" data-k="musicLoop">반복 재생 (구간을 정하면 그 구간만 반복)</label>
